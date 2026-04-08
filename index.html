@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Head-On Rush | High-Speed Highway Survival</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #020205 !important; 
+        }
+
+        body {
+            position: relative;
+            background: #020205;
+            background-attachment: fixed;
+        }
+
+        /* Neon Searchlight Background Effect (Green-Blue Mix) */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 100%, #051412 0%, #010505 100%);
+            z-index: -2;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: 30%;
+            width: 15px;
+            height: 200%;
+            background: linear-gradient(to bottom, transparent, rgba(0, 255, 170, 0.4), transparent);
+            box-shadow: 0 0 40px rgba(0, 255, 170, 0.8), 0 0 100px rgba(0, 255, 170, 0.2);
+            transform: rotate(15deg);
+            filter: blur(8px);
+            opacity: 0.6;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Second Beam (Teal) */
+        #bg-extra {
+            position: fixed;
+            top: -50%;
+            left: 45%;
+            width: 8px;
+            height: 200%;
+            background: linear-gradient(to bottom, transparent, rgba(0, 255, 200, 0.3), transparent);
+            box-shadow: 0 0 30px rgba(0, 255, 200, 0.6);
+            transform: rotate(12deg);
+            filter: blur(12px);
+            opacity: 0.4;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        #game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            background: transparent !important;
+        }
+
+        canvas {
+            display: block;
+            margin: auto;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        #loading-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #020205;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .loader-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin-bottom: 30px;
+        }
+
+        .loader {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(0, 242, 255, 0.1);
+            border-top: 2px solid #00f2ff;
+            border-radius: 50%;
+            animation: spin 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+        }
+
+        .loader-inner {
+            position: absolute;
+            top: 15%;
+            left: 15%;
+            width: 70%;
+            height: 70%;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 2px solid #ff0055;
+            border-radius: 50%;
+            animation: spin-reverse 1.5s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes spin-reverse {
+            0% { transform: rotate(360deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: #fff;
+            opacity: 0.5;
+            animation: pulse-text 2s infinite;
+        }
+
+        @keyframes pulse-text {
+            0%, 100% { opacity: 0.3; transform: scale(0.95); }
+            50% { opacity: 0.7; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loader-container">
+            <div class="loader"></div>
+            <div class="loader-inner"></div>
+        </div>
+        <div class="loading-text">Synchronizing Data...</div>
+    </div>
+    <div id="game-container"></div>
+    <div id="bg-extra"></div>
+    <div id="ui-overlay" style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 100;
+        pointer-events: none;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    "></div>
+    <script>
+        window.setPageBackground = (type) => {
+            const body = document.body;
+            if (type === 'menu') {
+                body.style.backgroundImage = "url('/assets/menu_bg.png')";
+                body.style.backgroundSize = "cover";
+                body.classList.remove('game-bg');
+            } else if (type === 'game') {
+                body.style.backgroundImage = "none";
+                body.style.backgroundColor = "#020205";
+                body.classList.add('game-bg');
+            }
+        };
+    </script>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
